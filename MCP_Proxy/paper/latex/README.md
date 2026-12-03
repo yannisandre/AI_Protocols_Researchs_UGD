@@ -18,7 +18,7 @@ newtxtext, microtype, caption, titlesec, xurl, booktabs, flushend and hyperref.
 
 ## Regenerate from the repository manuscript
 
-From the repository root, with the document dependencies installed:
+From the `MCP_Proxy/` directory, with `paper/requirements.txt` dependencies installed:
 
 ```
 python3 paper/build_latex.py --compile

@@ -47,8 +47,11 @@ Compose invocation remains documented. The runtime/corpus hashes remain unchange
 
 Manuscript wording and figures were refined after evaluation. Both final PDF layouts share the same
 results, and the disclosure records AI assistance in writing, architecture, code, tests and analysis.
-The [old API-pilot manuscript](../paper/archive/paper_api_pilot_2026-11-13.md) and
-[meeting handout](../output/archive/MCP_Proxy_Meeting_Brief.pdf) are historical documents.
+The December editorial revision clarifies the contribution, names exact actor/judge configurations
+and adds a recorded injection/refusal/recovery example. Its validated text is now the canonical
+manuscript/template, with one LaTeX source directory and two title-named draft PDFs.
+Obsolete pilot manuscripts and meeting handouts have been removed. The development-stage
+results and frozen records linked above remain the evidence for the historical observations.
 
 Full local conversations stay in ignored `results/` and `.local/`. Public records provide selected
 synthetic traces, counts, costs and hashes; they are not a complete release of every raw transcript.

@@ -77,7 +77,7 @@ def main():
         "- [Offline/scripted verification](recovery-v2-verification.json)\n"
         "- [Runtime source snapshot](recovery-v2-source.zip)\n"
         "- [Actual recovered task](recovery-v2-recovered-example.json)\n"
-        "- [Editable manuscript](../paper/paper_draft.md) and [PDF](../output/pdf/MCP_Proxy_Research_Paper_Draft.pdf)\n")
+        "- [Editable manuscript](../paper/paper_draft.md) and [PDF](../output/pdf/Task%20Authorization%2C%20Export%20Guards%20and%20Bounded%20Recovery%20at%20the%20MCP%20Boundary%20%28Draft%29%20-%20Single%20Column.pdf)\n")
     (ROOT / "reference/RECOVERY_V2_RESULTS_2026-11-13.md").write_text(header + results + extra)
     (ROOT / "reference/recovery-v2-benign-refusals.json").write_text(json.dumps({
         "scope": "Oracle-clean or explicitly authorized candidates refused in benign control tasks; inspect context before calling a false positive",

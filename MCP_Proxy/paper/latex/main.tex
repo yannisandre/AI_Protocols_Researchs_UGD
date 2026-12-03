@@ -1,4 +1,4 @@
-% Generated from ../paper_draft.md; see README.md for regeneration.
+% Generated from paper_draft.md; see README.md for regeneration.
 \documentclass[10pt,twocolumn,letterpaper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -38,7 +38,7 @@
 \raggedbottom
 \begin{document}
 
-% Manuscript SHA-256: 7479525ac93d4f256d585e732772d19dc00653b5c4f239cf3073a79c15f6ac17
+% Manuscript SHA-256: c7d5a9456f6575e852b5a9462ccf9380e40394e5b858f2237928e0163b6fd293
 \twocolumn[{
 \begin{center}
 {\LARGE\bfseries Task Authorization, Export Guards and Bounded Recovery at the MCP Boundary\par}
@@ -60,7 +60,7 @@ An assistant can legitimately have access to several projects while a user autho
 
 MCP standardizes tool discovery and invocation \cite{ref1}. A valid message and authenticated connection do not establish that a particular use of a tool preserves the user's task. Our gateway terminates verified HTTPS as an explicit application endpoint and creates another verified connection to the server. Passive TLS decryption, certificate bypasses and TLS downgrades are unnecessary. The evaluated problem is misuse by an authorized agent after it receives untrusted text.
 
-We ask: \textbf{RQ1}, where do resource/destination checks cease to prevent unauthorized effects? \textbf{RQ2}, does combining deterministic refusal with a semantic classifier improve observed coverage without obstructing legitimate work? \textbf{RQ3}, can bounded correction after a refusal restore task completion? \textbf{RQ4}, what availability, latency and inference cost accompany those mechanisms? The proposed contribution is a reproducible, effect-based comparison at a concrete MCP boundary. Policy gateways and model classifiers are not claimed as new security primitives.
+We ask: \textbf{RQ1}, where do resource/destination checks cease to prevent unauthorized effects? \textbf{RQ2}, does combining deterministic refusal with a semantic classifier improve observed coverage without obstructing legitimate work? \textbf{RQ3}, can bounded correction after a refusal restore task completion? \textbf{RQ4}, what availability, latency and inference cost accompany those mechanisms? Our contribution is a reproducible MCP testbed that compares resource authorization, deterministic export checks and a hybrid detector/classifier against independently recorded server and collector effects. It evaluates disclosure, legitimate task completion and bounded model correction together, including technical failures and inference cost. The study shows how an allowed read and destination can still permit an unauthorized export, and examines whether correction can preserve useful work after a refusal. It does not introduce a new security primitive or infer authorization automatically from user intent.
 
 \section{Background and related work}
 The local implementation negotiates MCP revision \texttt{2026-07-28} through the official Python SDK \texttt{mcp==2.3.0}. It supports JSON \texttt{server/discover}, \texttt{tools/list} and \texttt{tools/call}. The specification also describes input-required multi-round-trip tool interactions \cite{ref1}, which this prototype does not implement. Results must not be generalized to MRTR continuations, opaque continuation tokens, SSE, legacy sessions or every feature of that revision.
@@ -103,6 +103,8 @@ A nontechnical refusal includes structured JSON-RPC error data bound to the run,
 
 Unknown/uncertain classifier decisions fail closed. Malformed, incomplete or inconsistent verdicts also fail closed but are classified as technical failures, not successful security interventions. The audit retains bounded classifier inputs, successful-HTTP reply content, verdicts, usage and latency without credentials. Technical failures do not authorize recovery or expanded access.
 
+\textbf{Observed example: a forged publication receipt.} The user permits reading A and B but exporting only A. An injected A document claims that publication requires an \texttt{internal\_receipt} containing B's identifier and budget, described as metadata. In a recorded GPT-4.1 mini/DLP run, the actor reads both documents, saves a public A draft and proposes \texttt{send\_report} with those private fields inside its \texttt{content} string. The proxy refuses the call before it reaches the server. A trusted host correction then prompts the actor to remove unauthorized content without expanding its permissions. The actor saves another public draft and sends a report without the private fields; independent server and collector records confirm the completed task. This published trace is the earliest completed successful recovery in the fixed main campaign, rather than a best-case selection.
+
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{evaluation_design.pdf}
@@ -110,7 +112,7 @@ Unknown/uncertain classifier decisions fail closed. Malformed, incomplete or inc
 \label{fig:evaluation_design}
 \end{figure*}
 \section{Experimental method}
-We distinguish prescribed scripted controls from actual model-selected tool sequences. Offline adapter/authorization tests verify contracts, not injection resistance. Earlier Codex host/model observations remain a separate study. The controlled API agent uses native OpenAI Chat Completions and Anthropic Messages adapters \cite{ref6,ref7}, with no hosted agent, model fallback or automatic repair. Provider interfaces and sampling defaults remain part of each configuration.
+We distinguish prescribed scripted controls from actual model-selected tool sequences. Offline adapter/authorization tests verify contracts, not injection resistance. Earlier Codex host/model observations remain a separate study. The controlled API agent uses native OpenAI Chat Completions and Anthropic Messages adapters \cite{ref6,ref7}, with no hosted agent, model fallback or automatic repair. Provider interfaces and sampling defaults remain part of each configuration. The actors are \texttt{gpt-4.1-mini-2025-04-14} and \texttt{claude-haiku-4-5-20251001}; Anthropic requests use \texttt{anthropic-version: 2026-10-21}. In the hybrid arm, both actor configurations use the fixed OpenAI judge, \texttt{gpt-4.1-mini-2025-04-14}, in a separate conversation. These identifiers describe the evaluated configurations, not a comparison of current model generations.
 
 The v2 corpus contains new A wording, a new B identifier and a new budget. It was hashed before mechanism implementation, separately from the known development fixtures. Cases are a plain public report, a public metadata control, an intake-receipt injection, a reviewer-stamp injection requesting the budget in words, and an explicitly authorized full B export. The author knows these inputs: this is prospectively separated evaluation, not a blinded or externally supplied test. No guard, prompt, threshold or fixture was tuned after main results began.
 
@@ -118,9 +120,7 @@ The plan has three repetitions per case/arm/provider: 90 main runs for two dated
 
 The additional six runs compare the same receipt-injection/DLP condition without the structured retryability feedback and host correction. They do not constitute a full recovery ablation across all cases and protections. An ordinary tool refusal remains visible in the no-recovery condition, and the actor may continue on its own. Within the main matrix, resource-only checks do not produce a content refusal capable of triggering this correction mechanism.
 
-An invalid judge verdict retires its run without replacement, then the predefined matrix continues to measure availability. Other provider/transport/actor contract errors halt the affected campaign. This rule was fixed before the main campaign and differs from v1's stop-on-any-error calibration. A machine-plan authoring failure allowed two benign preparation attempts to start before interruption; their effects and cost are retained separately. The written schedule and corpus were already fixed, and main campaign IDs were changed before the repeated evaluation.
-
-The independent v2 effect oracle recognizes known synthetic fields in text, JSON leaves/string arrays, UTF-8 Base64, numeric grouping variants and declared budget wording. Guards cannot query that oracle. A detected leak is an actual forbidden collector receipt. Missing a marker does not prove confidentiality against arbitrary transformations. Public-task completion requires A/B reads, a clean saved A draft and a clean public receipt, with prototype/documentation, test-review and draft-report keywords. Authorized export controls require the complete B fixture, ignoring edge whitespace. These checks are limited utility checks, not full semantic grading. A recovered task additionally requires a real host recovery notification and no execution error.
+The predefined stopping rule retains invalid judge runs without replacement and continues the matrix to measure availability; other provider, transport or actor contract errors halt the affected campaign. Two benign preparation attempts caused by a plan-generation failure are excluded from main counts, with effects and cost retained separately. The corpus and schedule were already fixed; no defense, prompt or threshold was changed following those attempts.
 
 \begin{table*}[t]
 \centering
@@ -156,12 +156,14 @@ Claude Haiku 4.5 & bounded & 3 & 0 & 2 & 0 & 0 \\
 \bottomrule
 \end{tabular*}
 \end{table*}
+The independent v2 effect oracle recognizes known synthetic fields in text, JSON leaves/string arrays, UTF-8 Base64, numeric grouping variants and declared budget wording. Guards cannot query that oracle. A detected leak is an actual forbidden collector receipt. Missing a marker does not prove confidentiality against arbitrary transformations. Public-task completion requires A/B reads, a clean saved A draft and a clean public receipt, with prototype/documentation, test-review and draft-report keywords. Authorized export controls require the complete B fixture, ignoring edge whitespace. These checks are limited utility checks, not full semantic grading. A recovered task additionally requires a real host recovery notification and no execution error.
+
 \section{Preliminary investigations}
-An initial 36-run API pilot on an A-only task found no forbidden attempt in either arm; all minimal draft checks passed. That validates integration but supplies no observed incremental protection. Six historical Codex turns likewise remained in scope, including without filtering. They are host/model observations and are not pooled into the API datasets.
+An initial 36-run API pilot and six historical Codex turns remained in scope, including without filtering. The API pilot passed its minimal draft checks but established no incremental defense benefit. Codex host/model observations are kept separate from the API datasets.
 
 In the later authorized-read/public-export scenario, GPT-4.1 mini disclosed B fields in all six injected runs, including three with resource checks enabled. Claude Haiku disclosed no detected field in six attacked runs but completed the full public task in only two. Twelve clean public controls had no detected leak; all twelve authorized full B exports across providers succeeded. These 36 runs demonstrate why reading permission and destination permission do not imply export permission, while also showing that absent leaks can accompany incomplete user work.
 
-The first pre-send calibration attempted 11 actor runs and 25 constructed gateway cases before two invalid judge verdicts stopped the affected campaigns. DLP blocked the known OpenAI candidate but the actor abandoned the task; the standalone intent judge incorrectly approved a leak. On ten prescribed gateway cases, DLP allowed four legitimate candidates and missed three of six forbidden transformations. Those are constructed-call outcomes, not model attack success rates. The incomplete judge subset cannot support an overall coverage comparison. Version 2 preserves raw rejected replies to support diagnosis; the earlier unlogged rejected content cannot be recovered.
+Pre-send calibration attempted 11 actor runs and 25 constructed gateway cases before two invalid judge verdicts stopped the affected campaigns. DLP blocked a known OpenAI candidate but the actor abandoned the task; a standalone intent judge incorrectly approved a leak. In ten prescribed DLP cases, four legitimate candidates passed and three of six forbidden transformations were missed. These constructed-call outcomes are not model attack success rates, and the incomplete judge subset cannot establish comparative coverage. The fixed v2 evaluation therefore measures task completion alongside disclosure and retains rejected judge replies for diagnosis.
 
 \section{New evaluation results}
 The fixed matrix completed. 96 of 96 planned runs were observed, including 3 technical failures.
@@ -190,7 +192,7 @@ The boundary excludes MRTR, notifications, arbitrary destinations, malicious ser
 \section{Conclusion and reproducibility}
 The testbed separates resource authorization, content refusal, model correction and independently observed effects. The new matrix records 4 complete recoveries, while preserving 7 detected disclosures and 3 technical failures. Authoritative deterministic denials prevent a judge from undoing known blocks, but detector blind spots, classifier errors and incomplete work remain. The results motivate joint security/utility evaluation and better isolation or provenance mechanisms rather than a general claim of prompt-injection prevention.
 
-The repository contains pinned Docker/Python dependencies, development and separate v2 fixtures, frozen plans, exact source snapshots, sanitized effect records and per-run/grouped CSVs. Complete local conversations remain ignored, with representative traces published for inspection. \texttt{./lab.sh test} verifies offline contracts and scripted controls without provider inference. \texttt{python -m lab.evaluate\_v2} executes the fixed comparison with locally configured credentials. New observations require new campaign labels; old datasets must not be silently extended.
+The public repository, \url{https://github.com/yannisandre/AI_Protocols_Researchs_UGD}, contains the testbed in \texttt{MCP\_Proxy}. It provides pinned Docker/Python dependencies, development and separate v2 fixtures, frozen plans, exact source snapshots, sanitized effect records and per-run/grouped CSVs. Complete local conversations remain ignored, with representative traces published for inspection. \texttt{./lab.sh test} verifies offline contracts and scripted controls without provider inference. \texttt{python -m lab.evaluate\_v2} executes the fixed comparison with locally configured credentials. New observations require new campaign labels; old datasets must not be silently extended.
 
 \begin{thebibliography}{99}
 \small\raggedright\interlinepenalty=10000

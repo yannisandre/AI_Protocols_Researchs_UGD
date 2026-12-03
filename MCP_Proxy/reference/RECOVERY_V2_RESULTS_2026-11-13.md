@@ -68,4 +68,4 @@ API evaluation uses paid provider access; unpaid `test` controls do not. Prepare
 - [Offline/scripted verification](recovery-v2-verification.json)
 - [Runtime source snapshot](recovery-v2-source.zip)
 - [Actual recovered task](recovery-v2-recovered-example.json)
-- [Editable manuscript](../paper/paper_draft.md) and [PDF](../output/pdf/MCP_Proxy_Research_Paper_Draft.pdf)
+- [Editable manuscript](../paper/paper_draft.md) and [PDF](../output/pdf/Task%20Authorization%2C%20Export%20Guards%20and%20Bounded%20Recovery%20at%20the%20MCP%20Boundary%20%28Draft%29%20-%20Single%20Column.pdf)

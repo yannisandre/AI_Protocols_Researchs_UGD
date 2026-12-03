@@ -1,0 +1,2 @@
+# Document generation only; independent of the frozen laboratory dependencies.
+reportlab==4.4.9

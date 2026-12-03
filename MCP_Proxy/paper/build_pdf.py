@@ -16,8 +16,9 @@ from diagrams import figures
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--manuscript", type=Path, help="Alternative manuscript Markdown")
     parser.add_argument("--output", type=Path,
-                        default=Path(__file__).resolve().parent.parent / "output/pdf/MCP_Proxy_Research_Paper_Draft.pdf")
+                        default=Path(__file__).resolve().parent.parent / "output/pdf/Task Authorization, Export Guards and Bounded Recovery at the MCP Boundary (Draft) - Single Column.pdf")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
     for name, filename in [("D", "DejaVuSans.ttf"), ("D-Bold", "DejaVuSans-Bold.ttf"),
@@ -44,7 +45,10 @@ def main():
         text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
         text = re.sub(r"\*(.+?)\*", r"<i>\1</i>", text)
         text = re.sub(r"`(.+?)`", r'<font name="D-Mono" size="8.5">\1</font>', text)
-        return re.sub(r"https://[^\s<]+", lambda m: '<link href="'+m[0]+'" color="#236692">'+m[0]+'</link>', text)
+        def link(match):
+            url = match[0].rstrip(".,;:!?")
+            return '<link href="'+url+'" color="#236692">'+url+'</link>'+match[0][len(url):]
+        return re.sub(r"https://[^\s<]+", link, text)
     story, paragraph, table_rows = [], [], []
     def flush_paragraph():
         if paragraph:
@@ -70,7 +74,7 @@ def main():
         ]))
         story.extend([CondPageBreak(160), table, Spacer(1, 10)])
         table_rows.clear()
-    for raw in (root / "paper_draft.md").read_text().splitlines() + [""]:
+    for raw in (args.manuscript or root / "paper_draft.md").read_text().splitlines() + [""]:
         line = raw.strip()
         if line.startswith("|"):
             flush_paragraph()

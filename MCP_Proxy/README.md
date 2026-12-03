@@ -12,7 +12,7 @@ provider inference runs in four Docker containers on one PC. No VM, VPS or publi
 
 | Purpose | Entry point |
 |---|---|
-| Read the paper | [Two-column PDF](output/pdf/MCP_Proxy_Research_Paper_Two_Column.pdf) or [single-column PDF](output/pdf/MCP_Proxy_Research_Paper_Draft.pdf) |
+| Read the paper | [Two-column PDF](output/pdf/Task%20Authorization%2C%20Export%20Guards%20and%20Bounded%20Recovery%20at%20the%20MCP%20Boundary%20%28Draft%29.pdf) or [single-column PDF](output/pdf/Task%20Authorization%2C%20Export%20Guards%20and%20Bounded%20Recovery%20at%20the%20MCP%20Boundary%20%28Draft%29%20-%20Single%20Column.pdf) |
 | Edit or rebuild the paper | [Markdown](paper/paper_draft.md), [template](paper/paper_v2_template.md), [LaTeX source ZIP](output/MCP_Proxy_LaTeX_Source.zip), [LaTeX instructions](paper/latex/README.md) |
 | Inspect the main findings | [V2 results](reference/RECOVERY_V2_RESULTS_2026-11-13.md) and [evidence index](reference/README.md) |
 | Reproduce the laboratory | [Run guide](docs/RUNNING.md) and [fixed v2 protocol](experiments/recovery_v2_protocol.md) |
@@ -139,7 +139,9 @@ The optional [Codex integration](docs/OPTIONAL_CODEX.md) measures host/model beh
 Tests are retained because they verify the code and the validity of outcome measurements, even
 when not individually named in the paper. [Test purposes](tests/README.md) identify these roles.
 Frozen evidence paths are kept stable so source hashes, scripts and paper links remain usable.
-An older meeting handout is under `output/archive/`; it is not the current paper.
+The current manuscript and result template have one canonical copy in `paper/`. The two PDFs
+use the paper title followed by `(Draft)`. Obsolete PDFs and review-only comparisons are not
+part of the publication; earlier experimental evidence remains in `reference/`.
 
 ```bash
 python3 tools/check_publication.py

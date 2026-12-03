@@ -6,6 +6,7 @@ uses Tectonic, latexmk, or pdflatex; no research inference calls are performed.
 import argparse
 import hashlib
 import re
+import shlex
 import shutil
 import subprocess
 import zipfile
@@ -20,7 +21,7 @@ from diagrams import figures
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parent
 LATEX = ROOT / "latex"
-PDF = REPO / "output/pdf/MCP_Proxy_Research_Paper_Two_Column.pdf"
+PDF = REPO / "output/pdf/Task Authorization, Export Guards and Bounded Recovery at the MCP Boundary (Draft).pdf"
 ARCHIVE = REPO / "output/MCP_Proxy_LaTeX_Source.zip"
 
 
@@ -44,7 +45,8 @@ def inline(text):
         elif part.startswith("*"):
             result.append(r"\emph{" + escape(part[1:-1]) + "}")
         elif part.startswith("https://"):
-            result.append(r"\url{" + part + "}")
+            url = part.rstrip(".,;:!?")
+            result.append(r"\url{" + url + "}" + escape(part[len(url):]))
         elif re.fullmatch(r"\[\d+(?:,\s*\d+)*\]", part):
             keys = ["ref" + n.strip() for n in part[1:-1].split(",")]
             result.append(r"\cite{" + ",".join(keys) + "}")
@@ -120,14 +122,16 @@ PREAMBLE = r"""% Generated from ../paper_draft.md; see README.md for regeneratio
 """
 
 
-def generate():
-    manuscript = (ROOT / "paper_draft.md").read_text()
+def generate(manuscript_path=None):
+    source = (manuscript_path or ROOT / "paper_draft.md").resolve()
+    manuscript = source.read_text()
     header, body = manuscript.split("### Abstract", 1)
     front = blocks(header)
     assert len(front) == 5, "Unexpected manuscript front matter"
     title = front[0].lstrip("# ")
     source_hash = hashlib.sha256(manuscript.encode()).hexdigest()
-    pieces = [PREAMBLE, "% Manuscript SHA-256: " + source_hash,
+    preamble = PREAMBLE.replace("../paper_draft.md", source.name)
+    pieces = [preamble, "% Manuscript SHA-256: " + source_hash,
               r"\twocolumn[{", r"\begin{center}", r"{\LARGE\bfseries " + inline(title) + r"\par}",
               r"\vspace{9pt}", inline(front[1]) + r"\par", r"\vspace{4pt}",
               r"{\small " + inline(front[2]) + r"\par}", r"\vspace{5pt}",
@@ -150,10 +154,10 @@ def generate():
     # the top of the next page rather than accumulating behind later sections.
     floats = {3: figure(image_blocks[0]), 4: figure(image_blocks[1]), 5: figure(image_blocks[2])}
     main_table, recovery_table = [table(b, i+1) for i, b in enumerate(table_blocks)]
-    # Queue the result tables before the preliminary-study section so their
-    # next-page float lands beside the main results, ahead of the bibliography.
-    floats[6] = (main_table.removesuffix(r"\end{table*}") + r"\par\vspace{10pt}" + "\n" +
-                 recovery_table.removeprefix("\\begin{table*}[t]\n\\centering\n"))
+    # Queue results near the end of the method so they remain beside the
+    # findings even when an earlier worked example shifts the section breaks.
+    result_tables = (main_table.removesuffix(r"\end{table*}") + r"\par\vspace{10pt}" + "\n" +
+                     recovery_table.removeprefix("\\begin{table*}[t]\n\\centering\n"))
     refs = False
     for block in body_blocks:
         if block == "### References":
@@ -172,6 +176,8 @@ def generate():
         elif block.startswith(("![", "|")):
             continue
         else:
+            if block.startswith("The independent v2 effect oracle"):
+                pieces.append(result_tables)
             text = inline(block)
             if block.startswith("Four Docker containers run"):
                 text += r" Figure~\ref{fig:architecture} summarizes these components and connections."
@@ -213,7 +219,7 @@ newtxtext, microtype, caption, titlesec, xurl, booktabs, flushend and hyperref.
 
 ## Regenerate from the repository manuscript
 
-From the repository root, with the document dependencies installed:
+From the `MCP_Proxy/` directory, with `paper/requirements.txt` dependencies installed:
 
 ```
 python3 paper/build_latex.py --compile
@@ -226,6 +232,24 @@ Edit `paper/paper_v2_template.md`, regenerate `paper/paper_draft.md` with
 changes across future builds. Direct changes to main.tex will be overwritten.
 The original single-column PDF is never modified by this build.
 """)
+    if manuscript_path:
+        # Document the explicit paths so regenerating a review cannot replace
+        # the canonical paper by following this standalone source's README.
+        def portable(path):
+            try:
+                return shlex.quote(str(path.resolve().relative_to(REPO)))
+            except ValueError:
+                return shlex.quote(str(path.resolve()))
+        command = (f"python3 paper/build_latex.py --compile --manuscript {portable(source)} "
+                   f"--source-dir {portable(LATEX)} --output {portable(PDF)} "
+                   f"--archive {portable(ARCHIVE)}")
+        readme = LATEX / "README.md"
+        text = readme.read_text().replace("python3 paper/build_latex.py --compile", command)
+        start = text.index("Edit `paper/paper_v2_template.md`")
+        end = text.index("The original single-column PDF", start)
+        text = text[:start] + (f"Edit `{portable(source)}` to revise this alternative manuscript. "
+                              "Direct changes to main.tex will be overwritten.\n") + text[end:]
+        readme.write_text(text)
     ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(ARCHIVE, "w", zipfile.ZIP_DEFLATED) as archive:
         for file in sorted(LATEX.rglob("*")):
@@ -261,7 +285,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--compile", action="store_true", help="Compile the generated source with a local TeX engine")
     parser.add_argument("--engine", help="Explicit path to Tectonic, latexmk, or pdflatex")
+    parser.add_argument("--manuscript", type=Path, help="Alternative manuscript Markdown")
+    parser.add_argument("--source-dir", type=Path, help="Alternative standalone LaTeX directory")
+    parser.add_argument("--output", type=Path, help="Alternative compiled PDF destination")
+    parser.add_argument("--archive", type=Path, help="Alternative source ZIP destination")
     args = parser.parse_args()
-    generate()
+    LATEX = args.source_dir.resolve() if args.source_dir else LATEX
+    PDF = args.output.resolve() if args.output else PDF
+    ARCHIVE = args.archive.resolve() if args.archive else ARCHIVE
+    generate(args.manuscript)
     if args.compile:
         compile_pdf(args.engine)

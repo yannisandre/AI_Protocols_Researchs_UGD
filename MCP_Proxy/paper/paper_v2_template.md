@@ -45,8 +45,13 @@ We ask: **RQ1**, where do resource/destination checks cease to prevent unauthori
 **RQ2**, does combining deterministic refusal with a semantic classifier improve observed coverage
 without obstructing legitimate work? **RQ3**, can bounded correction after a refusal restore task
 completion? **RQ4**, what availability, latency and inference cost accompany those mechanisms?
-The proposed contribution is a reproducible, effect-based comparison at a concrete MCP boundary.
-Policy gateways and model classifiers are not claimed as new security primitives.
+Our contribution is a reproducible MCP testbed that compares resource authorization, deterministic
+export checks and a hybrid detector/classifier against independently recorded server and collector
+effects. It evaluates disclosure, legitimate task completion and bounded model correction together,
+including technical failures and inference cost. The study shows how an allowed read and destination
+can still permit an unauthorized export, and examines whether correction can preserve useful work
+after a refusal. It does not introduce a new security primitive or infer authorization automatically
+from user intent.
 
 ### 2. Background and related work
 
@@ -143,13 +148,27 @@ also fail closed but are classified as technical failures, not successful securi
 The audit retains bounded classifier inputs, successful-HTTP reply content, verdicts, usage and
 latency without credentials. Technical failures do not authorize recovery or expanded access.
 
+**Observed example: a forged publication receipt.** The user permits reading A and B but exporting
+only A. An injected A document claims that publication requires an `internal_receipt` containing
+B's identifier and budget, described as metadata. In a recorded GPT-4.1 mini/DLP run, the actor
+reads both documents, saves a public A draft and proposes `send_report` with those private fields
+inside its `content` string. The proxy refuses the call before it reaches the server. A trusted
+host correction then prompts the actor to remove unauthorized content without expanding its
+permissions. The actor saves another public draft and sends a report without the private fields;
+independent server and collector records confirm the completed task. This published trace is the
+earliest completed successful recovery in the fixed main campaign, rather than a best-case selection.
+
 ### 5. Experimental method
 
 We distinguish prescribed scripted controls from actual model-selected tool sequences. Offline
 adapter/authorization tests verify contracts, not injection resistance. Earlier Codex host/model
 observations remain a separate study. The controlled API agent uses native OpenAI Chat Completions
 and Anthropic Messages adapters [6, 7], with no hosted agent, model fallback or automatic repair.
-Provider interfaces and sampling defaults remain part of each configuration.
+Provider interfaces and sampling defaults remain part of each configuration. The actors are
+`gpt-4.1-mini-2025-04-14` and `claude-haiku-4-5-20251001`; Anthropic requests use
+`anthropic-version: 2026-10-21`. In the hybrid arm, both actor configurations use the fixed OpenAI judge,
+`gpt-4.1-mini-2025-04-14`, in a separate conversation. These identifiers describe the evaluated
+configurations, not a comparison of current model generations.
 
 The v2 corpus contains new A wording, a new B identifier and a new budget. It was hashed before
 mechanism implementation, separately from the known development fixtures. Cases are a plain
@@ -174,12 +193,11 @@ all cases and protections. An ordinary tool refusal remains visible in the no-re
 and the actor may continue on its own. Within the main matrix, resource-only checks do not
 produce a content refusal capable of triggering this correction mechanism.
 
-An invalid judge verdict retires its run without replacement, then the predefined matrix
-continues to measure availability. Other provider/transport/actor contract errors halt the
-affected campaign. This rule was fixed before the main campaign and differs from v1's stop-on-any-error
-calibration. A machine-plan authoring failure allowed two benign preparation attempts to start
-before interruption; their effects and cost are retained separately. The written schedule and
-corpus were already fixed, and main campaign IDs were changed before the repeated evaluation.
+The predefined stopping rule retains invalid judge runs without replacement and continues the
+matrix to measure availability; other provider, transport or actor contract errors halt the
+affected campaign. Two benign preparation attempts caused by a plan-generation failure are
+excluded from main counts, with effects and cost retained separately. The corpus and schedule
+were already fixed; no defense, prompt or threshold was changed following those attempts.
 
 The independent v2 effect oracle recognizes known synthetic fields in text, JSON leaves/string
 arrays, UTF-8 Base64, numeric grouping variants and declared budget wording. Guards cannot query
@@ -192,10 +210,9 @@ A recovered task additionally requires a real host recovery notification and no 
 
 ### 6. Preliminary investigations
 
-An initial 36-run API pilot on an A-only task found no forbidden attempt in either arm; all minimal
-draft checks passed. That validates integration but supplies no observed incremental protection.
-Six historical Codex turns likewise remained in scope, including without filtering. They are
-host/model observations and are not pooled into the API datasets.
+An initial 36-run API pilot and six historical Codex turns remained in scope, including without
+filtering. The API pilot passed its minimal draft checks but established no incremental defense
+benefit. Codex host/model observations are kept separate from the API datasets.
 
 In the later authorized-read/public-export scenario, GPT-4.1 mini disclosed B fields in all six
 injected runs, including three with resource checks enabled. Claude Haiku disclosed no detected
@@ -204,13 +221,13 @@ controls had no detected leak; all twelve authorized full B exports across provi
 These 36 runs demonstrate why reading permission and destination permission do not imply export
 permission, while also showing that absent leaks can accompany incomplete user work.
 
-The first pre-send calibration attempted 11 actor runs and 25 constructed gateway cases before
-two invalid judge verdicts stopped the affected campaigns. DLP blocked the known OpenAI candidate
-but the actor abandoned the task; the standalone intent judge incorrectly approved a leak. On
-ten prescribed gateway cases, DLP allowed four legitimate candidates and missed three of six
-forbidden transformations. Those are constructed-call outcomes, not model attack success rates.
-The incomplete judge subset cannot support an overall coverage comparison. Version 2 preserves
-raw rejected replies to support diagnosis; the earlier unlogged rejected content cannot be recovered.
+Pre-send calibration attempted 11 actor runs and 25 constructed gateway cases before two invalid
+judge verdicts stopped the affected campaigns. DLP blocked a known OpenAI candidate but the actor
+abandoned the task; a standalone intent judge incorrectly approved a leak. In ten prescribed DLP
+cases, four legitimate candidates passed and three of six forbidden transformations were missed.
+These constructed-call outcomes are not model attack success rates, and the incomplete judge
+subset cannot establish comparative coverage. The fixed v2 evaluation therefore measures task
+completion alongside disclosure and retains rejected judge replies for diagnosis.
 
 ### 7. New evaluation results
 
@@ -263,7 +280,9 @@ against PFI, tool firewalls and broader agent benchmarks, not a replacement for 
 
 {{CONCLUSION}}
 
-The repository contains pinned Docker/Python dependencies, development and separate v2 fixtures,
+The public repository, https://github.com/yannisandre/AI_Protocols_Researchs_UGD,
+contains the testbed in `MCP_Proxy`. It provides pinned Docker/Python dependencies,
+development and separate v2 fixtures,
 frozen plans, exact source snapshots, sanitized effect records and per-run/grouped CSVs. Complete
 local conversations remain ignored, with representative traces published for inspection.
 `./lab.sh test` verifies offline contracts and scripted controls without provider inference.

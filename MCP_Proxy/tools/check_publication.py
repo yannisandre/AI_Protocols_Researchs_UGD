@@ -39,7 +39,7 @@ def local_api_keys():
 
 def private_path(path):
     parts = path.parts
-    if any(p in {".local", "tmp", "__pycache__", ".pytest_cache", ".venv"} for p in parts):
+    if any(p in {".local", "tmp", "latex-build", "__pycache__", ".pytest_cache", ".venv"} for p in parts):
         return True
     if parts and parts[0] == "results" and path != Path("results/.gitkeep"):
         return True

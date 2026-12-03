@@ -21,20 +21,19 @@ readers can inspect the paper without a compiler or upload the standalone source
 ## Keep as clearly labelled history
 
 - `reference/`: historical datasets keep their original paths; its index separates stages.
-- `paper/archive/`: the earlier manuscript is not the current paper.
-- `output/archive/`: the earlier meeting handout is not mixed with final paper PDFs.
 - `compose.codex.yaml`, `lab/codex_agent.py` and corresponding tests: optional host/model integration,
   explained in [the Codex guide](OPTIONAL_CODEX.md), outside the main v2 matrix.
 
-Removing these historical mechanisms would change the implemented scope and provenance. That
-would be a new code-maintenance task, not a publication cleanup. No such removal was performed.
+Historical experiment records and optional integration mechanisms remain unchanged. Obsolete
+manuscripts, meeting handouts and review-only comparisons are excluded from the current release;
+their removal does not remove the datasets supporting the paper.
 
 ## Do not publish
 
 - Actual `.env` files: real actor/judge API keys and local settings.
 - `.local/`: per-service credentials, private TLS keys/certificates and raw service logs.
 - `results/` except `.gitkeep`: full local conversations, provider responses and run reports.
-- `tmp/`, Python/pytest caches and LaTeX compilation intermediates.
+- `tmp/`, `latex-build/`, Python/pytest caches and LaTeX compilation intermediates.
 
 These files remain locally available where needed; ignoring them does not delete experiment evidence.
 Only regenerable caches/render previews are suitable for routine deletion. The Docker build context
@@ -64,7 +63,13 @@ edit historical source ZIPs or replace failed observations while preparing a rel
 
 ## Rebuild documents without inference
 
-A clone can update the manuscript from the already-published v2 record:
+Run these commands from `MCP_Proxy/`. Install the document dependencies in a Python environment
+with `python3 -m pip install -r paper/requirements.txt`. The builders use the system DejaVu fonts
+(`/usr/share/fonts/truetype/dejavu/`; package `fonts-dejavu-core` on Debian/Ubuntu). Two-column
+compilation additionally requires Tectonic or TeX Live, separately from the Docker laboratory.
+
+The canonical editable text is `paper/paper_v2_template.md`. The first command fills its result
+fields from the already-published v2 record to regenerate `paper/paper_draft.md`:
 
 ```bash
 python3 -m paper.update_from_recovery
@@ -72,8 +77,9 @@ python3 paper/build_pdf.py
 python3 paper/build_latex.py --compile
 ```
 
-The PDF builders require document dependencies, separate from the pinned laboratory image;
-ReportLab/DejaVu fonts are used for figures, and LaTeX compilation needs Tectonic or TeX Live.
+The builders produce the two title-named `(Draft)` PDFs in `output/pdf/`, update `paper/latex/`
+and replace the single portable source ZIP at `output/MCP_Proxy_LaTeX_Source.zip`. The Markdown,
+figures, generated LaTeX and PDFs all refer to the same manuscript. No model API call is needed.
 The [standalone LaTeX instructions](../paper/latex/README.md) describe compilation and Overleaf upload.
 The raw-report summarizers and full trace publisher require ignored original reports; do not
 overwrite the public records by running them on an empty or unrelated `results/` directory.
